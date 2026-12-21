@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhà máy điện hạt nhân AR</title>
+<meta name="description" content="Mô hình thực tế ảo tăng cường (AR) nhà máy điện hạt nhân: xem bên trong lò phản ứng, bình sinh hơi, tua bin, bó nhiên liệu và phản ứng phân hạch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Nhà máy điện hạt nhân</h1>
+    <nav id="kinds" aria-label="Chọn mô hình"></nav>
+  </header>
+  <main id="view">
+    <video id="cam" playsinline muted></video>
+    <canvas id="gl" aria-label="Mô hình 3D. Kéo để xoay, chụm hai ngón để phóng to, chạm vào bộ phận để xem tên."></canvas>
+    <svg id="lines" aria-hidden="true"></svg><div id="labels"></div>
+    <p id="hint" role="status" hidden></p>
+    <div id="card" hidden><button id="cardX" aria-label="Bỏ chọn">✕</button><b id="cardT"></b><p id="cardD"></p><div class="row"><button id="detail" class="main">Mở chi tiết</button><button id="solo" aria-pressed="false">Xem riêng</button><button id="hide">Ẩn<span class="w"> bộ phận này</span></button></div></div>
+    <div id="bar">
+      <div class="tool"><label for="ex" id="exL">Tháo rời</label><input id="ex" type="range" min="0" max="1" step="0.005" value="0"></div>
+      <div class="tool" id="sizeBox" hidden><label for="size">Cỡ</label><input id="size" type="range" min="0.3" max="3" step="0.05" value="1"></div>
+      <div class="tool seg" id="shell" role="group" aria-label="Vỏ"><span>Vỏ</span><button data-s="full">Kín</button><button data-s="cut">Cắt góc</button><button data-s="ghost">Trong suốt</button><button data-s="off">Bỏ vỏ</button></div>
+      <div class="row">
+        <button id="arBtn" class="main">Xem AR</button>
+        <button id="play">Tạm dừng</button>
+        <button id="names" aria-pressed="false">Tên<span class="w"> bộ phận</span></button>
+        <button id="reset">Đặt lại</button>
+        <button id="panelBtn" hidden aria-expanded="false">Bài học</button>
+      </div>
+    </div>
+  </main>
+  <aside id="panel">
+    <div id="tabs" role="group" aria-label="Nội dung"><button data-t="build">Cấu tạo</button><button data-t="run">Hoạt động</button><button data-t="safe">An toàn</button><button data-t="quiz">Luyện tập</button></div>
+    <section data-t="build">
+      <h2 id="title"></h2><p id="intro"></p>
+      <p class="note">Chạm vào mô hình hoặc chọn tên để xem vai trò. Ô đánh dấu dùng để ẩn, hiện từng bộ phận.</p>
+      <ul id="parts"></ul>
+      <button id="showAll">Hiện lại tất cả</button>
+    </section>
+    <section data-t="run" hidden>
+      <h2 id="stepT"></h2>
+      <p class="note">Chọn từng bước để thấy bộ phận tương ứng trên mô hình.</p>
+      <ol id="steps"></ol>
+      <div id="loops"><h2>Ba vòng nước tách rời</h2><div class="chips"></div></div>
+      <div id="ctl">
+        <h2>Điều khiển công suất lò</h2>
+        <div class="ctl"><label for="rod">Độ rút thanh điều khiển</label><output id="rodOut"></output><input id="rod" type="range" min="0" max="100" step="1" value="100"></div>
+        <div class="row"><button id="scram" class="stop">Dập lò khẩn cấp</button><button id="full">Rút hết thanh</button></div>
+        <canvas id="plot" role="img" aria-label="Đồ thị công suất nhiệt và công suất điện theo thời gian"></canvas>
+        <dl id="nums"></dl>
+        <p class="note">Mô hình lò được rút gọn và chạy nhanh hơn thực tế. Lò thật tăng công suất trong nhiều giờ.</p>
+      </div>
+      <div id="energy"><h2>Một phân hạch tỏa bao nhiêu?</h2><dl id="eNums"></dl><p class="note">Đốt cháy một phân tử mêtan chỉ tỏa khoảng 9 eV, ít hơn cỡ 20 triệu lần.</p></div>
+    </section>
+    <section data-t="safe" hidden>
+      <h2>Bốn lớp giữ chất phóng xạ</h2>
+      <p>Chất phóng xạ phải vượt qua cả bốn lớp mới ra được môi trường. Chọn một lớp để xem trên mô hình.</p>
+      <ol id="bars"></ol>
+      <h2>Ba việc phải luôn làm được</h2>
+      <ul class="plain"><li><b>Dừng phản ứng:</b> thanh điều khiển tự rơi vào vùng hoạt khi mất điện.</li><li><b>Làm nguội nhiên liệu:</b> sau khi dừng lò, sản phẩm phân hạch vẫn tỏa nhiệt nên phải tiếp tục đưa nước vào.</li><li><b>Giữ kín chất phóng xạ:</b> nhà lò chịu được áp suất khi đường ống bị vỡ.</li></ul>
+      <h2>Lợi ích và thách thức</h2>
+      <ul class="plain"><li>Khi vận hành hầu như không thải CO₂, phát điện ổn định ngày đêm.</li><li>Rất ít nhiên liệu cho nhiều năng lượng.</li><li>Nhiên liệu đã dùng phóng xạ lâu dài, cần cất giữ an toàn hàng nghìn năm.</li><li>Vốn đầu tư lớn, đòi hỏi tiêu chuẩn an toàn rất cao.</li></ul>
+    </section>
+    <section data-t="quiz" hidden>
+      <h2>Tìm bộ phận</h2>
+      <p>Máy nêu tên, em chạm đúng bộ phận đó trên mô hình. Dùng được cả khi đang xem AR.</p>
+      <button id="game" class="main">Bắt đầu tìm</button>
+      <h2>Câu hỏi nhanh</h2><div id="qs"></div>
+    </section>
+  </aside>
+</div>
+<dialog id="arDlg">
+  <h2>Xem mô hình trong không gian thật</h2>
+  <p id="arErr" role="alert"></p>
+  <div id="xrOpt" hidden><button id="goXR" class="main wide">Đặt lên mặt bàn</button><p>Quét điện thoại quanh mặt bàn, chạm để đặt mô hình rồi đi vòng quanh quan sát. Không cần in thẻ.</p></div>
+  <button id="goCam" class="main wide">Camera và thẻ AR</button>
+  <p>Hướng camera vào <a href="the-ar.html" target="_blank" rel="noopener">thẻ AR đã in</a>, mô hình sẽ đứng trên thẻ. Chưa có thẻ, mô hình hiện giữa khung hình và em kéo để xoay.</p>
+  <button id="arClose" class="wide">Đóng</button>
+</dialog>
+<script src="lib/three.min.js"></script>
+<script src="lib/cv.js"></script>
+<script src="lib/aruco.js"></script>
+<script src="data.js"></script>
+<script src="physics.js"></script>
+<script src="models.js"></script>
+<script src="ar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
