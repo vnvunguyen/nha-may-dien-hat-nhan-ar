@@ -281,5 +281,39 @@
     };
     M.live = [Bm]; M.fit = new T.Box3(V(-5, -2.9, -1), V(6, 2.7, 1)); M.done(); M.update(0, 0); return M;
   }
-  window.Models = { plant, reactor, sg, turbine, fuel, fission, C };
+  // ---------- 7. Phản ứng dây chuyền ----------
+  function chain() {
+    const M = Model(), pos = [], rods = [-2.2, 0, 2.2].flatMap(x => [[x, -.65], [x, .65]]); let P;
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 3; k++) pos.push([(i - 4) * 1.1 + (j % 2 - .5) * .3, (j - 2) * .98, (k - 1) * 1.3 + (i % 2 - .5) * .3]);
+    const H = Physics.chain(pos, rods), N = pos.length, T0 = 1.6; let ph = .3, flash = 0;
+    // Mỗi hạt nhân là một cụm tượng trưng, không vẽ đủ 235 nuclôn
+    const clump = (n, r, seed) => { const pts = pack(n, r, seed); return merge(pts.map((v, i) => [ball(r, 8), v.toArray(), undefined, i % 5 < 2 ? 0xd8483c : 0x9fb0bb])); };
+    P = M.part('water', [0, 0, 0], { wet: true, anchor: [4.6, -2.3, 1.8] }); P.add(box(10, 4.9, 3.7), P.mat(0x3d9be0, { opacity: .1, roughness: .1 })); P.box = new T.Box3(V(-5, -2.45, -1.85), V(5, 2.45, 1.85));
+    P = M.part('u', [0, 0, 0], { anchor: pos[2] }); const Pu = P, U = P.add(new T.InstancedMesh(clump(11, .105, 3), P.mat(0xffffff, { vertexColors: true, roughness: .45, metalness: .05 }), N)); P.box = new T.Box3(V(-4.8, -2.2, -1.7), V(4.8, 2.2, 1.7));
+    P = M.part('frag', [0, 0, 0], { anchor: [0, 0, 0] }); const Pf = P, F = P.add(new T.InstancedMesh(clump(5, .1, 5), P.mat(0xffffff, { vertexColors: true, roughness: .5, metalness: .05, emissive: 0xff5a14, emissiveIntensity: .35 }), N * 2)); P.box = Pu.box;
+    P = M.part('neut', [0, 0, 0], { anchor: [0, 0, 0] }); const Pn = P, Q = P.add(new T.InstancedMesh(ball(.12, 12), P.mat(0xffffff, { roughness: .4, metalness: 0, emissive: 0xffffff, emissiveIntensity: .05 }), 420)); P.box = Pu.box; const COL = [0xffc21a, 0x2fae62, 0x8b98a0].map(c => new T.Color(c)); const L = new T.InstancedMesh(new T.CylinderGeometry(.03, .012, 1, 6), new T.MeshBasicMaterial({ transparent: true, opacity: .6, depthWrite: false }), 420), qt = new T.Quaternion(), up = V(0, 1, 0), sc = V(1, 1, 1), a0 = V(0, 0, 0), a1 = V(0, 0, 0); L.userData.noPick = true; P.obj.add(L); for (let i = 0; i < 420; i++) { Q.setColorAt(i, COL[0]); L.setColorAt(i, COL[0]); }
+    P = M.part('crod', [0, 0, 0], { anchor: [2.2, 2.3, .65] }); const Pc = P, Rg = new T.Group(); P.obj.add(Rg); P.add(merge(rods.map(([x, z]) => [cyl(.12, 4.4, 18), [x, 0, z]])), P.mat(C.rod, { metalness: .5 }), null, null, Rg); P.add(merge(rods.map(([x, z]) => [cyl(.17, .14, 18), [x, 2.27, z]])), P.mat(0x3fae7a, { metalness: .4 }), null, null, Rg); P.box = Pu.box;
+    const G = new T.InstancedMesh(ball(.42, 14), new T.MeshBasicMaterial({ color: 0xffb648, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending }), N); G.userData.noPick = true; M.root.add(G);
+    for (const q of [U, F, Q, G, L]) q.frustumCulled = false;
+    const axis = pos.map((_, i) => V(Math.sin(i * 2.4), Math.cos(i * 1.7), Math.sin(i * 3.1 + 1)).normalize()), grow = pos.map(() => 1), m4 = new T.Matrix4(), v = V(), sm = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
+    const put = (im, i, x, y, z, s) => im.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(x, y, z));
+    let rodY = 4.4 * (1 - H.ins);
+    M.chain = H; M.fire = () => { H.reset(); ph = .3; flash = 0; grow.fill(1); };
+    // Nửa đầu của một thế hệ: hạt nhân vỡ. Phần còn lại: nơtron bay tới đích.
+    M.step = (dt, now, run) => {
+      if (run && (H.state === 'run' || flash > 0)) { ph += dt / T0; flash = Math.max(0, flash - dt / T0 * 2.2); if (ph >= 1 && H.state === 'run') { H.next(); ph = 0; flash = 1; } }
+      rodY += (4.4 * (1 - H.ins) - rodY) * (1 - Math.exp(-dt * 4)); Rg.position.y = rodY; Pc.anchor.y = 2.27 + rodY;
+      let f = 0, g = 0; const nowSet = new Set(H.now);
+      pos.forEach((p, i) => {
+        const a = H.age[i], live = a < 0; if (!live) grow[i] = 0; else if (grow[i] < 1) grow[i] = Math.min(1, grow[i] + dt * 1.5); const j = .012; put(U, i, p[0] + Math.sin(now * .004 + i) * j, p[1] + Math.cos(now * .005 + i * 2) * j, p[2], live ? Math.max(1e-4, sm(grow[i])) : 1e-4);
+        if (!live) { const t = a ? 1 : sm((1 - flash) * 1.4), d = .13 + .17 * t, s = a >= 2 ? Math.max(.02, 1 - ph) : 1; for (const e of [1, -1]) { v.copy(axis[i]).multiplyScalar(d * e); put(F, f++, p[0] + v.x, p[1] + v.y, p[2] + v.z, s); } if (f === 2) Pf.anchor.set(...p); }
+        if (nowSet.has(i) && flash > 0) put(G, g++, p[0], p[1], p[2], .5 + (1 - flash) * 1.5);
+      });
+      F.count = f; G.count = g; G.material.opacity = .55 * flash; Pf.mute = !f;
+      const k = H.gen ? sm((ph - .12) / .88) : ph; H.neutrons.forEach((n, i) => { const s = n.kind === 2 ? 1 - .85 * Math.max(0, (k - .6) / .4) : 1; put(Q, i, n.from[0] + (n.to[0] - n.from[0]) * k, n.from[1] + (n.to[1] - n.from[1]) * k, n.from[2] + (n.to[2] - n.from[2]) * k, s); Q.setColorAt(i, COL[n.kind]); L.setColorAt(i, COL[n.kind]); a0.set(...n.from); a1.set(...n.to).sub(a0).multiplyScalar(Math.max(.002, k)); const len = a1.length(); qt.setFromUnitVectors(up, v.copy(a1).normalize()); L.setMatrixAt(i, m4.compose(a0.addScaledVector(a1, .5), qt, sc.set(1, len, 1))); if (!i) Pn.anchor.set(...n.from).lerp(v.set(...n.to), k); });
+      Q.count = L.count = H.neutrons.length; L.instanceMatrix.needsUpdate = L.instanceColor.needsUpdate = true; Pn.mute = !Q.count; for (const q of [U, F, Q, G]) { q.instanceMatrix.needsUpdate = true; q.boundingSphere = null; q.boundingBox = null; } Q.instanceColor.needsUpdate = true;
+    };
+    M.fit = new T.Box3(V(-5, -2.45, -1.85), V(5, 4.9, 1.85)); M.done(); M.step(0, 0, false); return M;
+  }
+  window.Models = { plant, reactor, sg, turbine, fuel, fission, chain, C };
 })();

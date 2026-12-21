@@ -3,7 +3,8 @@
   const nf = (x, d = 0) => x.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
   const D = DATA.models, RED = matchMedia('(prefers-reduced-motion: reduce)').matches, HOME = { yaw: .62, pitch: .36, zoom: 1, px: 0, py: 0 };
-  const S = { kind: 'plant', mode: '3d', run: !RED, ex: 0, exNow: 0, tl: 0, shell: 'cut', names: false, tab: 'build', sel: null, solo: null, loop: null, hidden: new Set(), game: null };
+  const S = { kind: 'plant', mode: '3d', run: !RED, ex: 0, exNow: 0, tl: 0, shell: 'cut', names: false, tab: 'build', sel: null, solo: null, k: 1, loop: null, hidden: new Set(), game: null };
+  const VIEW = { fission: { yaw: .18, pitch: .16 }, chain: { yaw: .42, pitch: .24 } };
   const R = Physics.reactor(), hist = []; let M = null, xr = null, xrPlaced = false, theta = 0, rpm = 1;
   const info = id => D[S.kind].parts[id], part = id => M.parts.find(p => p.id === id);
 
@@ -30,11 +31,11 @@
   // ---------- Dựng và đổi mô hình ----------
   function build() {
     if (M) { inner.remove(M.root); M.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); }); }
-    M = Models[S.kind](); M.root.traverse(o => { if (o.userData.noPick) o.raycast = () => { }; }); inner.add(M.root); fit.ok = false; applyShell(); applyVis(); highlight();
+    M = Models[S.kind](); M.root.traverse(o => { if (o.userData.noPick) o.raycast = () => { }; }); inner.add(M.root); fit.ok = false; if (M.chain) { M.chain.k = S.k; M.fire(); } applyShell(); applyVis(); highlight();
   }
   function setKind(k) {
-    S.kind = k; S.sel = S.solo = S.loop = null; S.hidden.clear(); S.game = null; $('game').textContent = 'Bắt đầu tìm'; hint(''); S.ex = S.exNow = S.tl = 0; $('ex').value = 0; Object.assign(cam, HOME); if (k === 'fission') Object.assign(cam, { yaw: .18, pitch: .16 });
-    build(); fillPanel(); showCard(); try { history.replaceState(null, '', k === 'plant' ? location.pathname : '#' + k); } catch (e) { /* mở trực tiếp từ tệp */ }
+    S.kind = k; S.sel = S.solo = S.loop = null; S.hidden.clear(); S.game = null; $('game').textContent = 'Bắt đầu tìm'; hint(''); S.ex = S.exNow = S.tl = 0; $('ex').value = 0; Object.assign(cam, HOME); Object.assign(cam, VIEW[k]);
+    build(); fillPanel(); showCard(); if (k === 'chain') { setTab('run'); kPanel(); } try { history.replaceState(null, '', k === 'plant' ? location.pathname : '#' + k); } catch (e) { /* mở trực tiếp từ tệp */ }
   }
   function applyShell() {
     const g = S.shell === 'ghost';
@@ -43,7 +44,7 @@
       P.full.forEach(o => { o.visible = s === 'full' || s === 'ghost'; }); P.cut.forEach(o => { o.visible = s === 'cut'; });
       if (!P.soft) for (const m of P.smats) { const b = m.userData.base; m.transparent = g || b[3]; m.opacity = g ? Math.min(b[2], .16) : b[2]; m.depthWrite = !m.transparent; m.needsUpdate = true; }
     }
-    all('#shell button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === S.shell)); $('shell').hidden = !!M.timeline;
+    all('#shell button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === S.shell)); $('shell').hidden = !!(M.timeline || M.chain); $('exBox').hidden = !!M.chain; for (const i of ['kSeg', 'fire', 'kOut', 'chain']) $(i).hidden = !M.chain;
   }
   function applyVis() {
     for (const P of M.parts) P.obj.visible = S.solo ? P.id === S.solo : !S.hidden.has(P.id);
@@ -64,7 +65,7 @@
   }
   function showCard() {
     const i = S.sel && info(S.sel); $('card').hidden = !i || !!S.game; document.body.classList.toggle('picked', !$('card').hidden); $('solo').setAttribute('aria-pressed', !!S.solo); $('solo').textContent = S.solo ? 'Xem tất cả' : 'Xem riêng';
-    if (i) { $('cardT').textContent = i[0]; $('cardD').textContent = i[1]; $('detail').hidden = !i[2]; $('solo').hidden = $('hide').hidden = !!M.timeline; }
+    if (i) { $('cardT').textContent = i[0]; $('cardD').textContent = i[1]; $('detail').hidden = !i[2]; $('solo').hidden = $('hide').hidden = !!(M.timeline || M.chain); }
   }
   const ticks = () => all('#parts input').forEach(b => { b.checked = !S.hidden.has(b.dataset.id); });
 
@@ -76,9 +77,9 @@
       c.onchange = () => { c.checked ? S.hidden.delete(id) : S.hidden.add(id); S.solo = null; if (!c.checked && S.sel === id) S.sel = null; applyVis(); highlight(); showCard(); };
       b.onclick = () => select(S.sel === id ? null : id, true); return el('li', {}, c, b);
     }));
-    $('stepT').textContent = S.kind === 'plant' ? 'Từ hạt nhân đến ổ điện' : S.kind === 'fission' ? 'Diễn biến' : 'Dòng chảy bên trong';
+    $('stepT').textContent = S.kind === 'plant' ? 'Từ hạt nhân đến ổ điện' : S.kind === 'fission' ? 'Diễn biến' : S.kind === 'chain' ? 'Một thế hệ nơtron' : 'Dòng chảy bên trong';
     $('steps').replaceChildren(...d.steps.map(([id, t]) => { const b = el('button', { textContent: t }); b.dataset.id = id; b.onclick = () => select(S.sel === id ? null : id, true); return el('li', {}, b); }));
-    $('loops').hidden = S.kind !== 'plant'; $('ctl').hidden = S.kind === 'fission'; $('energy').hidden = S.kind !== 'fission'; $('exL').textContent = M.timeline ? 'Tiến trình' : 'Tháo rời';
+    $('loops').hidden = S.kind !== 'plant'; $('ctl').hidden = S.kind === 'fission' || S.kind === 'chain'; $('energy').hidden = S.kind !== 'fission'; $('exL').textContent = M.timeline ? 'Tiến trình' : 'Tháo rời';
     all('#kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === S.kind)); highlight();
     const on = document.querySelector('#kinds [aria-pressed=true]'), n = $('kinds'); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = on.offsetLeft - n.offsetLeft - 40;
   }
@@ -96,6 +97,22 @@
     x.textAlign = 'left'; [['Nhiệt', '#c23a26', 0, L], ['Điện', '#8a6a00', 1, L + 70]].forEach(([n, col, k, px]) => { x.fillStyle = x.strokeStyle = col; x.fillRect(px, 8, 14, 4); x.fillText(n, px + 19, 14); x.lineWidth = 2.4; x.beginPath(); hist.forEach((h, i) => x.lineTo(X - (hist.length - 1 - i) * (X - L) / 239, y(h[k]))); x.stroke(); });
   }
 
+  // ---------- Phản ứng dây chuyền ----------
+  const kName = k => k < .98 ? 'Dưới hạn' : k > 1.02 ? 'Trên hạn' : 'Tới hạn';
+  let kSeen = '';
+  function kPanel() {
+    const H = M.chain, k = S.k, n = H.hist[H.hist.length - 1] || 0, prev = H.hist[H.hist.length - 2]; $('kVal').textContent = nf(k, 2); $('k').value = k; all('#kSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
+    $('kOut').textContent = H.state === 'off' ? `Phản ứng đã tắt sau ${H.gen} thế hệ` : H.state === 'over' ? `Thế hệ ${H.gen}: ${n} phân hạch, vượt sức chứa mô hình` : H.gen ? `Thế hệ ${H.gen}: ${n} phân hạch` : 'Nơtron đang bay tới';
+    $('kText').textContent = H.state === 'off' ? 'Phản ứng đã tắt. Bấm Bắn nơtron để thử lại.' : H.state === 'over' ? 'Số phân hạch tăng quá nhanh, mô hình không còn đủ hạt nhân. Bấm Bắn nơtron để xem lại.' : k < .98 ? 'Dưới hạn (k < 1): mỗi thế hệ có ít phân hạch hơn, phản ứng tắt dần.' : k > 1.02 ? 'Trên hạn (k > 1): số phân hạch tăng theo cấp số nhân.' : 'Tới hạn (k = 1): số phân hạch không đổi, công suất ổn định. Đây là chế độ của lò phản ứng.';
+    rows($('kNums'), [['Thế hệ', nf(H.gen)], ['Phân hạch ở thế hệ này', nf(n)], ['Tỉ số so với thế hệ trước', prev ? nf(n / prev, 2) : '–'], ['Tổng số phân hạch', nf(H.total)], ['Năng lượng đã tỏa', nf(H.total * 200) + ' MeV'], ['Nơtron bị thanh điều khiển hấp thụ', nf(H.lost[0])], ['Nơtron thoát hoặc mất ở chỗ khác', nf(H.lost[1])]]);
+    $('kTab').replaceChildren(...[...new Set([.8, 1, 1.5, 2, k])].sort((a, b) => a - b).map(q => { const tr = el('tr', {}, el('td', { textContent: nf(q, q * 10 % 1 > .01 && q * 10 % 1 < .99 ? 2 : q % 1 ? 1 : 0) }), el('td', { textContent: kName(q) }), el('td', { textContent: nf(1000 * q ** 10) })); if (q === k) tr.style.fontWeight = 700; return tr; }));
+    const c = $('kPlot'), W = c.clientWidth, h = c.clientHeight; if (!W || !h) return; const r = Math.min(devicePixelRatio, 2); c.width = Math.round(W * r); c.height = Math.round(h * r);
+    const x = c.getContext('2d'), show = H.hist.slice(-20), first = H.hist.length - show.length, max = Math.max(10, ...show), L = 34, B = h - 38, T = 20, bw = (W - L - 4) / Math.max(10, show.length); x.scale(r, r); x.font = '13px "Be Vietnam Pro","Segoe UI",sans-serif'; x.fillStyle = '#4d6167'; x.fillText('Số phân hạch', 0, 12); x.textAlign = 'center'; x.fillText('Thế hệ', L + (W - L) / 2, h - 4); x.strokeStyle = '#ccd8da'; x.beginPath(); x.moveTo(L, B + .5); x.lineTo(W, B + .5); x.stroke();
+    show.forEach((v, i) => { const X = L + i * bw, y = B - (B - T - 16) * v / max; x.fillStyle = i === show.length - 1 ? '#b4531a' : '#0f5c6b'; x.fillRect(X + 2, y, bw - 4, B - y); x.fillStyle = '#14262b'; x.fillText(v, X + bw / 2, y - 4); x.fillStyle = '#4d6167'; if (show.length < 13 || i % 2 === 0) x.fillText(first + i + 1, X + bw / 2, B + 15); });
+  }
+  function setK(k, again) { S.k = M.chain.k = k; if (again || M.chain.state !== 'run') fire(); kPanel(); }
+  function fire() { M.fire(); S.run = true; playTxt(); kPanel(); }
+
   // ---------- Câu hỏi, trò chơi ----------
   $('qs').replaceChildren(...DATA.quiz.map(([q, opts, ok, why]) => {
     const p = el('p', { className: 'note' }); p.setAttribute('role', 'status');
@@ -109,6 +126,7 @@
   }
   $('game').onclick = () => {
     if (S.game) { S.game = null; $('game').textContent = 'Bắt đầu tìm'; return hint(''); }
+    if (M.chain) setKind('fission');
     S.hidden.clear(); ticks(); S.solo = S.loop = null; S.names = false; $('names').setAttribute('aria-pressed', false); if (!M.timeline) S.ex = $('ex').value = 0; S.shell = 'cut'; select(null); if (M.timeline) { S.tl = .66; S.run = false; playTxt(); }
     const list = M.parts.filter(p => !p.wet && p.id !== 'n0').map(p => p.id).sort(() => Math.random() - .5).slice(0, 6);
     S.game = { list, total: list.length, first: 0 }; $('game').textContent = 'Dừng trò chơi'; document.body.classList.remove('open'); showCard(); nextFind();
@@ -194,12 +212,13 @@
   $('ex').oninput = e => { const v = +e.target.value; if (M.timeline) { S.tl = Math.min(v, .999); S.run = false; playTxt(); } else S.ex = v; };
   $('size').oninput = e => { const k = +e.target.value; if (anchored()) place.size = k; else cam.zoom = clamp(1 / k, .3, 2.2); };
   $('rod').oninput = e => { R.x = e.target.value / 100; if (!S.run) { S.run = true; playTxt(); } };
+  all('#kSeg button').forEach(b => { b.onclick = () => setK(+b.dataset.k, true); }); $('k').oninput = e => setK(+e.target.value); $('fire').onclick = fire;
   $('scram').onclick = () => { $('rod').value = 0; $('rod').oninput({ target: $('rod') }); hint('Thanh điều khiển rơi xuống, phân hạch dừng. Nhiên liệu vẫn còn nhiệt dư.', 6000); };
   $('full').onclick = () => { $('rod').value = 100; $('rod').oninput({ target: $('rod') }); };
   const playTxt = () => { $('play').textContent = S.run ? 'Tạm dừng' : 'Chạy'; }; $('play').onclick = () => { S.run = !S.run; playTxt(); };
   $('names').onclick = () => { S.names = !S.names; $('names').setAttribute('aria-pressed', S.names); };
   $('reset').onclick = () => {
-    S.hidden.clear(); ticks(); S.solo = S.loop = null; S.ex = 0; $('ex').value = 0; S.shell = 'cut'; select(null); Object.assign(cam, HOME, S.kind === 'fission' ? { yaw: .18, pitch: .16 } : {}); place.yaw = S.mode === 'card' ? -.6 : 0; place.size = 1; $('size').value = 1; if (M.timeline) S.tl = 0;
+    S.hidden.clear(); ticks(); S.solo = S.loop = null; S.ex = 0; $('ex').value = 0; S.shell = 'cut'; select(null); Object.assign(cam, HOME, VIEW[S.kind]); place.yaw = S.mode === 'card' ? -.6 : 0; place.size = 1; $('size').value = 1; if (M.timeline) S.tl = 0; if (M.chain) M.fire();
     if (S.mode === 'xr') { xrPlaced = false; root.visible = false; }
   };
   $('showAll').onclick = () => { S.hidden.clear(); ticks(); S.solo = null; if (S.shell === 'off') S.shell = 'cut'; applyShell(); applyVis(); showCard(); };
@@ -232,7 +251,7 @@
       }
       l.x = (tmp.x + 1) / 2 * W; l.y = (1 - tmp.y) / 2 * H; l.b.className = P.id === S.sel ? 'on' : ''; live.add(P.id); L.push(l);
     }
-    const top = !$('card').hidden ? $('card').offsetTop + $('card').offsetHeight + 8 : $('hint').hidden ? 12 : 64, bot = H - $('bar').offsetHeight - 24, room = Math.max(1, Math.floor((bot - top) / 30));
+    const top = !$('card').hidden ? $('card').offsetTop + $('card').offsetHeight + 8 : $('hint').hidden && !M.chain ? 12 : 64, bot = H - $('bar').offsetHeight - 24, room = Math.max(1, Math.floor((bot - top) / 30));
     L.sort((a, b) => a.x - b.x); const Rt = L.splice(Math.ceil(L.length / 2)); for (const A of [L, Rt]) while (A.length > room) { const i = A.findIndex(l => l.P.id !== S.sel); live.delete(A[i].P.id); A.splice(i, 1); }
     for (const [k, l] of lab) if (!live.has(k)) { drop(l); lab.delete(k); }
     for (const [side, A] of [[0, L], [1, Rt]]) {
@@ -272,6 +291,7 @@
     for (const g of M.spins) g.rotation.x = theta;
     if (M.rods) M.rods.g.position.y += (-M.rods.travel * (1 - R.x) - M.rods.g.position.y) * (1 - Math.exp(-dt * 5));
     for (const m of M.glow) { const P = M.parts.find(q => q.mats.includes(m)); if (P.id !== S.sel || S.solo) m.emissiveIntensity = .04 + .75 * R.heat; }
+    if (M.chain) { M.step(dt, now, S.run); const H = M.chain, s = H.state + H.gen + (H.gen ? '' : H.total); if (s !== kSeen) { kSeen = s; kPanel(); } }
     if (M.update) { M.update(S.tl, now); for (const m of M.live) if (S.sel !== 'boron') m.emissiveIntensity = m.userData.live; }
   }
   function tick(now, frame) {
@@ -293,6 +313,6 @@
     scene.updateMatrixWorld(true); camera.updateMatrixWorld(); renderer.render(scene, camera); labels();
     if (S.tab === 'run' && !$('ctl').hidden) { plot(); if (now - nT > 200) { nT = now; numbers(); } }
   }
-  const h0 = location.hash.slice(1); setKind(D[h0] ? h0 : 'plant'); setTab('build'); numbers(); playTxt(); resize(); renderer.setAnimationLoop(tick);
+  const h0 = location.hash.slice(1); setKind(D[h0] ? h0 : 'plant'); if (h0 !== 'chain') setTab('build'); numbers(); playTxt(); resize(); renderer.setAnimationLoop(tick);
   window.APP = { S, R, cam, place, get M() { return M; }, select, setKind, setMode, setTab, tick, camera, root, tap, spot, viewCam };
 })();

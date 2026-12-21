@@ -100,22 +100,36 @@ window.DATA = {
       steps: [['pellet', 'Phân hạch xảy ra trong viên UO₂.'], ['clad', 'Nhiệt truyền qua khe heli và vỏ ziriconi.'], ['frods', 'Nước chảy giữa các thanh mang nhiệt đi.'], ['guide', 'Thanh điều khiển trượt trong ống dẫn để chỉnh phản ứng.']]
     },
     fission: {
-      name: 'Phân hạch', title: 'Phản ứng phân hạch U-235',
+      name: 'Phân hạch', title: 'Một phản ứng phân hạch U-235',
       intro: 'Một cách phân hạch thường gặp, vẽ đúng số prôtôn (đỏ) và nơtron (xám): ¹n + ²³⁵U → ¹⁴¹Ba + ⁹²Kr + 3 ¹n, tỏa khoảng 200 MeV.',
       parts: {
         n0: ['Nơtron nhiệt', 'Nơtron chậm có động năng chỉ khoảng 0,025 eV. U-235 bắt nơtron chậm dễ hơn nhiều so với nơtron nhanh.'],
         ba: ['Mảnh Ba-141', '56 prôtôn và 85 nơtron. Trước khi vỡ, các nuclôn này nằm trong hạt nhân U-235. Mảnh vỡ thường có tính phóng xạ β⁻.'],
         kr: ['Mảnh Kr-92', '36 prôtôn và 56 nơtron. Trước khi vỡ, các nuclôn này nằm trong hạt nhân U-235. Hai mảnh bay ra mang phần lớn năng lượng.'],
         nn: ['Ba nơtron mới', 'Trung bình một phân hạch sinh khoảng 2,4 nơtron. Muốn phản ứng duy trì ổn định thì đúng một nơtron gây ra phân hạch tiếp theo (k = 1).'],
-        u2: ['Hạt nhân U-235 khác', '92 prôtôn và 143 nơtron. Bắt được một nơtron thì lại phân hạch, tạo thành phản ứng dây chuyền.'],
+        u2: ['Hạt nhân U-235 khác', '92 prôtôn và 143 nơtron. Bắt được một nơtron thì lại phân hạch, tạo thành phản ứng dây chuyền.', 'chain'],
         boron: ['Thanh điều khiển chứa bo', 'Bo-10 bắt nơtron mà không phân hạch, nhờ đó số nơtron không tăng quá mức.'],
         h2o: ['Phân tử nước', 'Nơtron nhanh va chạm với hạt nhân hiđrô nhẹ, mất dần động năng và trở thành nơtron nhiệt.']
       },
       steps: [['n0', 'Nơtron chậm bay tới hạt nhân U-235.'], ['ba', 'U-236 tạo thành, bị biến dạng rồi vỡ thành Ba-141 và Kr-92.'], ['nn', 'Ba nơtron nhanh bay ra.'], ['u2', 'Một nơtron gặp U-235 khác, phản ứng tiếp diễn.'], ['boron', 'Một nơtron bị thanh điều khiển hấp thụ.'], ['h2o', 'Một nơtron va chạm với nước và bị làm chậm.']]
+    },
+    chain: {
+      name: 'Dây chuyền', title: 'Phản ứng dây chuyền và hệ số k',
+      intro: 'Nhiều hạt nhân U-235 đặt trong nước. Hệ số nhân nơtron k là số nơtron trung bình của mỗi phân hạch gây ra được phân hạch tiếp theo. Chọn k để xem phản ứng tắt dần, duy trì hay tăng vọt.',
+      parts: {
+        u: ['Hạt nhân U-235', 'Đang chờ nơtron. Mỗi cụm chỉ là hình tượng trưng, không vẽ đủ 235 nuclôn.', 'fission'],
+        frag: ['Hai mảnh vỡ', 'Hạt nhân vừa phân hạch vỡ thành hai mảnh và tỏa khoảng 200 MeV. Sau vài thế hệ, mô hình thay bằng hạt nhân mới vì nhiên liệu thật có rất nhiều U-235.', 'fission'],
+        neut: ['Nơtron sinh ra', 'Mỗi phân hạch sinh 2 hoặc 3 nơtron, trung bình khoảng 2,4. Màu vàng: gây phân hạch tiếp. Màu lục: bị thanh điều khiển hấp thụ. Màu xám: thoát ra ngoài hoặc bị hấp thụ mà không gây phân hạch.'],
+        crod: ['Thanh điều khiển', 'Cắm càng sâu thì càng nhiều nơtron bị hấp thụ, k càng nhỏ. Rút lên thì k tăng.', 'reactor'],
+        water: ['Nước làm chậm nơtron', 'Nơtron mới sinh rất nhanh. Va chạm với nước làm chúng chậm lại để U-235 dễ bắt hơn.']
+      },
+      steps: [['neut', 'Nơtron ban đầu bắn vào các hạt nhân U-235.'], ['frag', 'Mỗi hạt nhân vỡ, tỏa năng lượng và sinh 2 hoặc 3 nơtron.'], ['crod', 'Một phần nơtron bị hấp thụ hoặc thoát ra ngoài.'], ['u', 'Trung bình còn k nơtron gây phân hạch ở thế hệ sau.']]
     }
   },
   barriers: [['fuel', 'pellet', 'Viên gốm UO₂', 'Giữ phần lớn sản phẩm phân hạch ngay trong mạng tinh thể.'], ['fuel', 'clad', 'Vỏ thanh nhiên liệu', 'Ống ziriconi hàn kín.'], ['plant', 'vessel', 'Thùng lò và vòng sơ cấp', 'Vòng thép kín, chịu áp suất cao.'], ['plant', 'containment', 'Nhà lò', 'Bê tông cốt thép dày, có lớp lót thép.']],
   quiz: [
+    ['Lúc đầu có 100 phân hạch, k = 2. Số phân hạch ở thế hệ thứ ba sau đó là', ['200', '600', '800', '1600'], 2, 'Sau n thế hệ có N = N₀·kⁿ = 100·2³ = 800 phân hạch.'],
+    ['Muốn chuyển lò từ k > 1 về k = 1, người ta', ['rút thanh điều khiển lên', 'hạ thanh điều khiển xuống sâu hơn', 'thêm nhiên liệu', 'dừng bơm nước'], 1, 'Thanh điều khiển cắm sâu hơn hấp thụ thêm nơtron nên k giảm.'],
     ['Phần nào của nhà máy điện hạt nhân thay cho lò đốt than của nhà máy nhiệt điện?', ['Tua bin', 'Lò phản ứng', 'Bình ngưng', 'Tháp làm mát'], 1, 'Lò phản ứng là nguồn nhiệt. Phần tua bin, máy phát điện của hai loại nhà máy giống nhau.'],
     ['Nước vòng sơ cấp nóng trên 300 °C mà không sôi vì', ['nước có pha muối', 'nước chảy rất nhanh', 'áp suất rất cao', 'nước không tiếp xúc với không khí'], 2, 'Áp suất khoảng 155 atm làm nhiệt độ sôi tăng lên khoảng 345 °C.'],
     ['Thanh điều khiển có tác dụng', ['hấp thụ nơtron', 'làm chậm nơtron', 'tạo thêm nơtron', 'truyền nhiệt cho nước'], 0, 'Bo, cađimi bắt nơtron nên làm giảm số phân hạch. Việc làm chậm nơtron là của nước.'],

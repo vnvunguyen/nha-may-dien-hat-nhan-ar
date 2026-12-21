@@ -25,5 +25,13 @@ go(200, 1); ok(Math.abs(R.heat - 1) < .01, 'Lò: rút hết thanh điều khiể
 go(200, .6); ok(R.heat > .35 && R.heat < .65 && Math.abs(R.k - 1) < .001, 'Lò: hạ thanh thì ổn định ở công suất thấp hơn, k về 1');
 go(200, 1); R.x = 0; R.step(.05); ok(R.k < 1, 'Dập lò: k < 1 ngay lập tức'); go(8, 0); ok(R.heat > .03 && R.heat < .1 && R.fis < .02, 'Dập lò: phân hạch gần tắt nhưng còn nhiệt dư vài phần trăm'); const h = R.heat; go(120, 0); ok(R.heat < h, 'Dập lò: nhiệt dư giảm dần');
 go(400, 1); ok(Math.abs(R.heat - 1) < .02, 'Lò: khởi động lại được');
+{
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, pos = []; for (let i = 0; i < 128; i++) pos.push([(i >> 4) * 1.1 - 3.85, (i >> 2 & 3) * .95 - 1.4, (i & 3) * 1.05 - 1.6]); const H = Physics.chain(pos, [[0, 0]], rnd), run = (k, n) => { H.k = k; H.reset(); for (let i = 0; i < n; i++) H.next(); return H; };
+  run(1, 200); ok(H.state === 'run' && H.hist.length === 200 && H.hist.every(v => v === 8), 'Dây chuyền: k = 1 giữ 8 phân hạch suốt 200 thế hệ');
+  run(2, 20); ok(H.hist.join() === '1,2,4,8,16,32,64' && H.state === 'over', 'Dây chuyền: k = 2 cho 1, 2, 4, 8, 16, 32, 64');
+  let off = 0; for (let i = 0; i < 100; i++) { run(.8, 200); if (H.state === 'off') off++; } ok(off === 100, 'Dây chuyền: k = 0,8 luôn tắt');
+  let a = 0, b = 0; for (const k of [.8, 1.5]) { a = b = 0; for (let i = 0; i < 400; i++) { run(k, 6); for (let j = 1; j < H.hist.length; j++) { a += H.hist[j]; b += H.hist[j - 1]; } } ok(Math.abs(a / b - k) < .03, `Dây chuyền: tỉ số trung bình đo được ${(a / b).toFixed(3)} với k = ${k}`); }
+  run(1.5, 4); const t = H.neutrons.filter(n => n.kind === 0).map(n => n.t); ok(new Set(t).size === t.length && t.every(i => H.age[i] < 0), 'Dây chuyền: mỗi nơtron nhắm một hạt nhân còn nguyên, không trùng');
+}
 ok(Math.abs(Physics.uPerDay(3000) - 3.16) < .02, 'U-235 phân hạch mỗi ngày ở 3000 MW: ' + Physics.uPerDay(3000).toFixed(2) + ' kg'); ok(Math.abs(Physics.coalPerDay(3000) - 8640) < 5, 'Than tương đương: ' + Math.round(Physics.coalPerDay(3000)) + ' tấn');
 console.log(fail.length ? `\n${fail.length} lỗi` : '\nTất cả đạt'); process.exit(fail.length ? 1 : 0);

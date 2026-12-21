@@ -21,13 +21,16 @@
     <canvas id="gl" aria-label="Mô hình 3D. Kéo để xoay, chụm hai ngón để phóng to, chạm vào bộ phận để xem tên."></canvas>
     <svg id="lines" aria-hidden="true"></svg><div id="labels"></div>
     <p id="hint" role="status" hidden></p>
+    <p id="kOut" hidden></p>
     <div id="card" hidden><button id="cardX" aria-label="Bỏ chọn">✕</button><b id="cardT"></b><p id="cardD"></p><div class="row"><button id="detail" class="main">Mở chi tiết</button><button id="solo" aria-pressed="false">Xem riêng</button><button id="hide">Ẩn<span class="w"> bộ phận này</span></button></div></div>
     <div id="bar">
-      <div class="tool"><label for="ex" id="exL">Tháo rời</label><input id="ex" type="range" min="0" max="1" step="0.005" value="0"></div>
+      <div class="tool" id="exBox"><label for="ex" id="exL">Tháo rời</label><input id="ex" type="range" min="0" max="1" step="0.005" value="0"></div>
       <div class="tool" id="sizeBox" hidden><label for="size">Cỡ</label><input id="size" type="range" min="0.3" max="3" step="0.05" value="1"></div>
+      <div class="tool seg" id="kSeg" role="group" aria-label="Hệ số nhân nơtron k" hidden><span>k =</span><button data-k="0.8">0,8</button><button data-k="1">1</button><button data-k="1.5">1,5</button><button data-k="2">2</button></div>
       <div class="tool seg" id="shell" role="group" aria-label="Vỏ"><span>Vỏ</span><button data-s="full">Kín</button><button data-s="cut">Cắt góc</button><button data-s="ghost">Trong suốt</button><button data-s="off">Bỏ vỏ</button></div>
       <div class="row">
         <button id="arBtn" class="main">Xem AR</button>
+        <button id="fire" hidden>Bắn nơtron</button>
         <button id="play">Tạm dừng</button>
         <button id="names" aria-pressed="false">Tên<span class="w"> bộ phận</span></button>
         <button id="reset">Đặt lại</button>
@@ -55,6 +58,17 @@
         <canvas id="plot" role="img" aria-label="Đồ thị công suất nhiệt và công suất điện theo thời gian"></canvas>
         <dl id="nums"></dl>
         <p class="note">Mô hình lò được rút gọn và chạy nhanh hơn thực tế. Lò thật tăng công suất trong nhiều giờ.</p>
+      </div>
+      <div id="chain" hidden>
+        <h2>Thay đổi hệ số k</h2>
+        <div class="ctl"><label for="k">Hệ số nhân nơtron k</label><output id="kVal"></output><input id="k" type="range" min="0.5" max="2" step="0.05" value="1"></div>
+        <p id="kText" role="status"></p>
+        <canvas id="kPlot" role="img" aria-label="Biểu đồ số phân hạch theo từng thế hệ"></canvas>
+        <dl id="kNums"></dl>
+        <h2>So sánh ba chế độ</h2>
+        <table><thead><tr><th>k</th><th>Trạng thái</th><th>1000 phân hạch sau 10 thế hệ</th></tr></thead><tbody id="kTab"></tbody></table>
+        <p class="note">Màu nơtron: <b class="c0">vàng</b> gây phân hạch tiếp, <b class="c1">lục</b> bị thanh điều khiển hấp thụ, <b class="c2">xám</b> thoát ra hoặc bị hấp thụ ở chỗ khác.</p>
+        <p class="note">Mô hình chạy chậm: trong lò nước, mỗi thế hệ nơtron chỉ kéo dài vài chục phần triệu giây. Lò thật luôn giữ k rất sát 1; giá trị 1,5 hay 2 chỉ để thấy rõ quy luật tăng. Số nơtron ban đầu khác nhau ở mỗi chế độ để dễ quan sát.</p>
       </div>
       <div id="energy"><h2>Một phân hạch tỏa bao nhiêu?</h2><dl id="eNums"></dl><p class="note">Đốt cháy một phân tử mêtan chỉ tỏa khoảng 9 eV, ít hơn cỡ 20 triệu lần.</p></div>
     </section>
